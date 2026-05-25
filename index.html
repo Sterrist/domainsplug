@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Домен припаркован</title>
+    <style>
+        body, html { 
+            margin: 0; 
+            padding: 0; 
+            width: 100%; 
+            height: 100%; 
+            overflow: hidden; 
+            background-color: #000;
+            color: #fff;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+            text-rendering: optimizeLegibility;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        #bgCanvas { 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            z-index: 1; 
+            opacity: 0.4;
+        }
+
+        .main-container { 
+            position: relative; 
+            z-index: 2; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            height: 100%; 
+            pointer-events: none;
+        }
+
+        .content-block { 
+            text-align: center; 
+            max-width: 800px; 
+            padding: 20px; 
+        }
+
+        h1 { 
+            font-size: 3rem; 
+            font-weight: 200; 
+            letter-spacing: -0.05rem;
+            margin: 0 0 20px 0; 
+        }
+
+        .uncertain { 
+            color: #888; 
+            font-size: 2.2rem;
+            font-weight: 200;
+        }
+
+        .tg-attribution { 
+            font-size: 1.1rem; 
+            color: #aaa; 
+            margin-top: 40px; 
+            pointer-events: auto;
+        }
+
+        .tg-attribution a { 
+            color: #fff; 
+            text-decoration: none; 
+            position: relative; 
+            transition: color 0.2s; 
+        }
+
+        .tg-attribution a:hover { 
+            color: #aaa; 
+        }
+
+        .tg-attribution a::after { 
+            content: ''; 
+            position: absolute; 
+            left: 0; 
+            bottom: -2px; 
+            width: 100%; 
+            height: 1px; 
+            background: #aaa; 
+            transform: scaleX(0); 
+            transition: transform 0.2s ease-in-out; 
+        }
+
+        .tg-attribution a:hover::after { 
+            transform: scaleX(1); 
+        }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 2.2rem; }
+            .uncertain { font-size: 1.6rem; }
+            .tg-attribution { font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="bgCanvas"></canvas>
+    
+    <div class="main-container">
+        <main class="content-block">
+            <h1>Скоро тут что-то будет<span class="uncertain"> (наверное)</span></h1>
+            <p class="tg-attribution">Данный домен принадлежит <a href="https://t.me/sterrist_dev" target="_blank" rel="noopener noreferrer">@sterrist_dev</a></p>
+        </main>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let particles = [];
+        let mouse = { x: null, y: null };
+
+        function setSizeAndInit() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            initializeParticles();
+        }
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.vx = (Math.random() - 0.5) * 0.4;
+                this.vy = (Math.random() - 0.5) * 0.4;
+                this.radius = Math.random() * 1.2;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2, false);
+                ctx.fillStyle = '#fff';
+                ctx.fill();
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x > width || this.x < 0) this.vx = -this.vx;
+                if (this.y > height || this.y < 0) this.vy = -this.vy;
+            }
+        }
+
+        function initializeParticles() {
+            particles = [];
+            const particleCount = (width < 600) ? 60 : 150; 
+            for (let i = 0; i < particleCount; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function drawLines() {
+            const maxDistance = 150;
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < maxDistance) {
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        const opacity = 1 - (distance / maxDistance);
+                        ctx.strokeStyle = `rgba(255, 255, 255, ${opacity * 0.15})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.stroke();
+                    }
+                }
+
+                if (mouse.x != null && mouse.y != null) {
+                    const dxMouse = particles[i].x - mouse.x;
+                    const dyMouse = particles[i].y - mouse.y;
+                    const distanceMouse = Math.sqrt(dxMouse * dxMouse + dyMouse * dyMouse);
+                    const maxDistanceMouse = 200;
+
+                    if (distanceMouse < maxDistanceMouse) {
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(mouse.x, mouse.y);
+                        const opacityMouse = 1 - (distanceMouse / maxDistanceMouse);
+                        ctx.strokeStyle = `rgba(255, 255, 255, ${opacityMouse * 0.3})`;
+                        ctx.lineWidth = 0.8;
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            for (let p of particles) {
+                p.draw();
+                p.update();
+            }
+            drawLines();
+            requestAnimationFrame(animate);
+        }
+
+        setSizeAndInit();
+        animate();
+        window.addEventListener('resize', setSizeAndInit);
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.x;
+            mouse.y = e.y;
+        });
+        window.addEventListener('mouseout', () => {
+            mouse.x = null;
+            mouse.y = null;
+        });
+    </script>
+</body>
+</html>
